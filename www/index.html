@@ -10,8 +10,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <!-- Razorpay Checkout SDK -->
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <!-- Firebase config (products sync) -->
-  <script src="firebase-config.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
     body {
@@ -33,7 +31,9 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold leading-tight tracking-wide">MAGNETO MARKET</h1>
-          <p class="text-[11px] text-orange-100 font-medium">ताज़ा किराना, सब्ज़ियाँ व मिठाइयाँ • होम डिलीवरी</p>
+          <p class="text-[11px] text-orange-100 font-medium">
+            ताज़ा किराना, सब्ज़ियाँ व मिठाइयाँ • <span id="storeSyncBadge" class="font-bold text-amber-200">Demo (Local)</span>
+          </p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -125,7 +125,6 @@
   <!-- Checkout Modal -->
   <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-      <!-- Modal Header -->
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-orange-50">
         <h3 class="text-base font-extrabold text-slate-800">कार्ट और चेकआउट</h3>
         <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-white text-slate-500 hover:text-slate-800 flex items-center justify-center shadow-sm">
@@ -133,15 +132,12 @@
         </button>
       </div>
 
-      <!-- Modal Body -->
       <div class="p-5 overflow-y-auto space-y-4">
-        <!-- Cart Items -->
         <div>
           <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">आपका सामान</h4>
           <div id="modalCartItems" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden bg-slate-50/50"></div>
         </div>
 
-        <!-- Bill Summary -->
         <div class="bg-orange-50/70 border border-orange-100 rounded-xl p-3 text-sm space-y-1.5">
           <div class="flex justify-between">
             <span class="text-slate-600">सामान का कुल (Subtotal)</span>
@@ -157,7 +153,6 @@
           </div>
         </div>
 
-        <!-- Customer Details -->
         <div class="space-y-2.5">
           <h4 class="text-xs font-bold text-slate-500 uppercase">डिलीवरी की जानकारी</h4>
           <input type="text" id="custName" placeholder="आपका पूरा नाम *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
@@ -174,11 +169,9 @@
           </div>
         </div>
 
-        <!-- Payment Method -->
         <div>
           <h4 class="text-xs font-bold text-slate-500 uppercase mb-2">पेमेंट का तरीका चुनें</h4>
           <div class="space-y-2">
-            <!-- Razorpay Option -->
             <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
               <input type="radio" name="paymentMethod" value="razorpay" checked onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
               <div class="flex-1">
@@ -188,7 +181,6 @@
               <i class="fa-solid fa-shield-halved text-blue-600 text-lg"></i>
             </label>
 
-            <!-- Direct UPI Option -->
             <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
               <input type="radio" name="paymentMethod" value="upi" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
               <div class="flex-1">
@@ -198,7 +190,6 @@
               <i class="fa-solid fa-qrcode text-purple-600 text-lg"></i>
             </label>
 
-            <!-- Direct UPI Details Box -->
             <div id="directUpiBox" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 space-y-2.5 text-center">
               <p class="text-xs font-semibold text-purple-900">QR स्कैन करें या नीचे दिए गए UPI ID पर ₹<span id="upiBoxAmount">0</span> भेजें</p>
               <img id="upiQrImage" src="" alt="UPI QR Code" class="w-36 h-36 mx-auto rounded-lg border border-purple-200 bg-white p-1" />
@@ -212,7 +203,6 @@
               <input type="text" id="upiUtr" placeholder="पेमेंट के बाद UTR / Ref No. यहाँ डालें (वैकल्पिक)" class="w-full px-3 py-2 rounded-lg border border-purple-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-400" />
             </div>
 
-            <!-- COD Option -->
             <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-orange-50/40 transition">
               <input type="radio" name="paymentMethod" value="cod" onchange="togglePaymentDetails()" class="mt-1 accent-orange-600" />
               <div class="flex-1">
@@ -225,7 +215,6 @@
         </div>
       </div>
 
-      <!-- Modal Footer -->
       <div class="p-4 border-t border-slate-100 bg-white">
         <button id="placeOrderBtn" onclick="handleOrderSubmission()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
           <span id="placeOrderBtnText">पेमेंट करें और ऑर्डर कन्फ़र्म करें</span>
@@ -257,8 +246,24 @@
     </div>
   </div>
 
-  <script>
-    // ======= CONFIG =======
+  <!-- FIREBASE v10 LIVE SYNC MODULE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, onSnapshot, addDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // ======= SAME FIREBASE CONFIG AS ADMIN PANEL =======
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2bhCa7KGUJTTGRvN-TXbtSBuAFso_rW4",
+      authDomain: "magnetomarket-65fd8.firebaseapp.com",
+      projectId: "magnetomarket-65fd8",
+      storageBucket: "magnetomarket-65fd8.firebasestorage.app",
+      messagingSenderId: "604571470448",
+      appId: "1:604571470448:web:76b3c444b97ea3ae6d02b5"
+    };
+
+    // ======= STORE CONFIG =======
     const STORE_NAME = "Magnetomarket";
     const WHATSAPP_NUMBER = "918948272174";
     const UPI_ID = "paytm.s2zv0ua@pty";
@@ -266,127 +271,115 @@
     const FREE_DELIVERY_THRESHOLD = 299;
     const DELIVERY_CHARGE = 30;
 
-    // ======= PRODUCTS DATA =======
-    let CATEGORIES = ["सभी"];
-
-    const DEFAULT_PRODUCTS = [
-      { id: 1, name: "आशीर्वाद आटा", unit: "5 किग्रा", price: 245, category: "किराना", emoji: "🌾" },
-      { id: 2, name: "बासमती चावल", unit: "1 किग्रा", price: 110, category: "किराना", emoji: "🍚" },
-      { id: 3, name: "सरसों तेल", unit: "1 लीटर", price: 165, category: "किराना", emoji: "🫗" },
-      { id: 4, name: "ताज़ा टमाटर", unit: "1 किग्रा", price: 40, category: "सब्ज़ियाँ", emoji: "🍅" },
-      { id: 5, name: "आलू (नया)", unit: "1 किग्रा", price: 30, category: "सब्ज़ियाँ", emoji: "🥔" },
-      { id: 6, name: "प्याज़", unit: "1 किग्रा", price: 45, category: "सब्ज़ियाँ", emoji: "🧅" },
-      { id: 7, name: "हरी मटर", unit: "500 ग्राम", price: 50, category: "सब्ज़ियाँ", emoji: "🫛" },
-      { id: 8, name: "ताज़ा पनीर", unit: "250 ग्राम", price: 95, category: "डेयरी", emoji: "🧀" },
-      { id: 9, name: "फुल क्रीम दूध", unit: "1 लीटर", price: 68, category: "डेयरी", emoji: "🥛" },
-      { id: 10, name: "ताज़ा दही", unit: "400 ग्राम", price: 40, category: "डेयरी", emoji: "🥣" },
-      { id: 11, name: "देशी घी मोतीचूर लड्डू", unit: "500 ग्राम", price: 220, category: "मिठाइयाँ", emoji: "🟠" },
-      { id: 12, name: "काजू कतली", unit: "250 ग्राम", price: 260, category: "मिठाइयाँ", emoji: "💎" }
-    ];
-
-    // ======= PRODUCTS (synced live from admin dashboard via Firebase) =======
-    const FIREBASE_ENABLED = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !/^PASTE/.test(window.FIREBASE_CONFIG.apiKey));
-    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    function normalizeProducts(list) {
-      return list.map(p => ({
-        ...p,
-        id: String(p.id),
-        name: p.name || "",
-        unit: p.unit || "",
-        category: p.category || "",
-        emoji: p.emoji || "🛒",
-        price: Number(p.price) || 0,
-        inStock: p.inStock !== false
-      }));
-    }
-    let PRODUCTS = [];
-    let productsLoaded = false;
-    let productsError = false;
-    if (FIREBASE_ENABLED) {
-      try { PRODUCTS = normalizeProducts(JSON.parse(localStorage.getItem("mm_products_cache") || "[]")); } catch (e) { PRODUCTS = []; }
-      productsLoaded = PRODUCTS.length > 0;
-    } else {
-      PRODUCTS = normalizeProducts(DEFAULT_PRODUCTS);
-      productsLoaded = true;
-    }
-
-    function rebuildCategories() {
-      const cats = [];
-      PRODUCTS.forEach(p => { if (p.category && !cats.includes(p.category)) cats.push(p.category); });
-      CATEGORIES = ["सभी", ...cats];
-      if (!CATEGORIES.includes(selectedCategory)) selectedCategory = "सभी";
-    }
-
-    function setProducts(list) {
-      PRODUCTS = normalizeProducts(list);
-      productsLoaded = true;
-      productsError = false;
-      try { localStorage.setItem("mm_products_cache", JSON.stringify(PRODUCTS)); } catch (e) {}
-      // cart se wo items hatao jo delete ho gaye ya stock se khatam hain
-      let changed = false;
-      for (const id of Object.keys(cart)) {
-        const p = PRODUCTS.find(x => x.id === id);
-        if (!p || !p.inStock) { delete cart[id]; changed = true; }
-      }
-      if (changed) localStorage.setItem("mm_cust_cart", JSON.stringify(cart));
-      rebuildCategories();
-      renderCategories();
-      renderProducts();
-      updateCartUI();
-      if (!document.getElementById("checkoutModal").classList.contains("hidden")) renderCheckoutCart();
-    }
-    window.setProducts = setProducts;
-    window.productsFailed = function () {
-      productsError = true;
-      productsLoaded = true;
-      renderProducts();
+    // ======= FALLBACK / DEMO DATA =======
+    const DEFAULT_CATEGORIES = ["किराना", "सब्ज़ियाँ", "डेयरी", "मिठाइयाँ"];
+    const EMOJI_MAP = {
+      "किराना": "🛒",
+      "सब्ज़ियाँ": "🥬",
+      "डेयरी": "🥛",
+      "मिठाइयाँ": "🍬"
     };
 
-    // ======= STATE =======
+    let CATEGORIES = ["सभी", ...DEFAULT_CATEGORIES];
+    let PRODUCTS = [
+      { id: "p1", name: "आशीर्वाद आटा", unit: "5 किग्रा", price: 245, category: "किराना", emoji: "🌾", inStock: true },
+      { id: "p2", name: "ताज़ा पनीर", unit: "250 ग्राम", price: 95, category: "डेयरी", emoji: "🧀", inStock: true },
+      { id: "p3", name: "फुल क्रीम दूध", unit: "1 लीटर", price: 68, category: "डेयरी", emoji: "🥛", inStock: true },
+      { id: "p4", name: "देशी घी मोतीचूर लड्डू", unit: "500 ग्राम", price: 220, category: "मिठाइयाँ", emoji: "🟠", inStock: true }
+    ];
+
+    let db = null;
+    let useFirebase = false;
     let selectedCategory = "सभी";
     let cart = JSON.parse(localStorage.getItem("mm_cust_cart") || "{}");
     let orderHistory = JSON.parse(localStorage.getItem("mm_cust_orders") || "[]");
 
+    // ======= FIREBASE INIT & LIVE SYNC =======
+    function initFirebaseIfConfigured() {
+      if (!firebaseConfig.apiKey || !firebaseConfig.projectId) return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        useFirebase = true;
+        PRODUCTS = []; // demo items na dikhein, live data aane tak
+        renderProducts();
+        document.getElementById("storeSyncBadge").textContent = "Firebase Live Sync";
+
+        // Sync Categories from Admin Panel
+        onSnapshot(collection(db, "categories"), (snap) => {
+          if (!snap.empty) {
+            const catNames = snap.docs.map(d => d.data().name).filter(Boolean);
+            CATEGORIES = ["सभी", ...Array.from(new Set(catNames))];
+            if (!CATEGORIES.includes(selectedCategory)) selectedCategory = "सभी";
+            renderCategories();
+          }
+        });
+
+        // Sync Products & Stock Status from Admin Panel
+        onSnapshot(collection(db, "products"), (snap) => {
+          {
+            PRODUCTS = snap.docs.map(d => {
+              const data = d.data();
+              return {
+                id: String(data.id || d.id),
+                name: data.name || "सामान",
+                unit: data.unit || "1 unit",
+                price: Number(data.price || 0),
+                category: data.category || "किराना",
+                emoji: data.emoji || EMOJI_MAP[data.category] || "📦",
+                inStock: data.inStock !== false
+              };
+            });
+            PRODUCTS.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+            renderProducts();
+            updateCartUI();
+          }
+        }, (err) => console.error("Products sync error:", err));
+      } catch (e) {
+        console.warn("Firebase fallback to local:", e);
+      }
+    }
+
     // ======= INIT =======
     function init() {
-      rebuildCategories();
       renderCategories();
       renderProducts();
       updateCartUI();
       renderOrderHistory();
+      initFirebaseIfConfigured();
     }
 
     // ======= TABS =======
-    function switchTab(tab) {
+    window.switchTab = function (tab) {
       document.getElementById("storeTab").classList.toggle("hidden", tab !== "store");
       document.getElementById("ordersTab").classList.toggle("hidden", tab !== "orders");
       if (tab === "orders") renderOrderHistory();
-    }
+    };
 
     // ======= CATEGORIES & PRODUCTS =======
     function renderCategories() {
       const container = document.getElementById("categoryChips");
-      container.innerHTML = CATEGORIES.map((cat, i) => {
+      container.innerHTML = CATEGORIES.map(cat => {
         const active = cat === selectedCategory;
         return `
-          <button onclick="selectCategory(CATEGORIES[${i}])"
+          <button onclick="selectCategory('${cat.replace(/'/g, "\'")}')"
             class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
               active
                 ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
                 : 'bg-white text-slate-600 border-orange-200 hover:bg-orange-50'
             }">
-            ${esc(cat)}
+            ${cat}
           </button>`;
       }).join("");
     }
 
-    function selectCategory(cat) {
+    window.selectCategory = function (cat) {
       selectedCategory = cat;
       renderCategories();
       renderProducts();
-    }
+    };
 
-    function renderProducts() {
+    window.renderProducts = function () {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const filtered = PRODUCTS.filter(p => {
         const matchCat = selectedCategory === "सभी" || p.category === selectedCategory;
@@ -395,14 +388,6 @@
       });
 
       const grid = document.getElementById("productsGrid");
-      if (!productsLoaded) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">सामान लोड हो रहा है...</div>`;
-        return;
-      }
-      if (productsError && !PRODUCTS.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-red-500 text-sm">सामान लोड नहीं हो पाया। इंटरनेट जांचकर दोबारा कोशिश करें।</div>`;
-        return;
-      }
       if (!filtered.length) {
         grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">कोई सामान नहीं मिला।</div>`;
         return;
@@ -410,19 +395,25 @@
 
       grid.innerHTML = filtered.map(p => {
         const qty = cart[p.id] || 0;
+        const outOfStock = p.inStock === false;
         return `
-          <div class="bg-white rounded-2xl border border-orange-100 p-3 shadow-sm flex flex-col justify-between ${p.inStock ? '' : 'opacity-60'}">
+          <div class="bg-white rounded-2xl border ${outOfStock ? 'border-slate-200 opacity-75' : 'border-orange-100'} p-3 shadow-sm flex flex-col justify-between relative">
+            ${outOfStock ? `<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">स्टॉक खत्म</span>` : ""}
             <div>
               <div class="w-full h-24 rounded-xl bg-orange-50 flex items-center justify-center text-4xl mb-2.5">
-                ${esc(p.emoji)}
+                ${p.emoji || EMOJI_MAP[p.category] || "📦"}
               </div>
-              <span class="text-[10px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">${esc(p.category)}</span>
-              <h3 class="text-sm font-bold text-slate-800 mt-1 leading-snug">${esc(p.name)}</h3>
-              <p class="text-[11px] text-slate-500">${esc(p.unit)}</p>
+              <span class="text-[10px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">${p.category}</span>
+              <h3 class="text-sm font-bold text-slate-800 mt-1 leading-snug">${p.name}</h3>
+              <p class="text-[11px] text-slate-500">${p.unit}</p>
             </div>
             <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-50">
               <span class="text-base font-extrabold text-slate-900">₹${p.price}</span>
-              ${!p.inStock ? `<span class="text-[11px] font-bold text-red-500 bg-red-50 px-2 py-1 rounded-lg">स्टॉक खत्म</span>` : qty === 0 ? `
+              ${outOfStock ? `
+                <button disabled class="bg-slate-200 text-slate-500 font-bold text-[11px] px-2.5 py-1.5 rounded-lg cursor-not-allowed">
+                  उपलब्ध नहीं
+                </button>
+              ` : (qty === 0 ? `
                 <button onclick="updateQty('${p.id}', 1)" class="bg-orange-100 hover:bg-orange-600 hover:text-white text-orange-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
                   जोड़ें +
                 </button>
@@ -432,14 +423,19 @@
                   <span class="px-2 text-xs font-bold">${qty}</span>
                   <button onclick="updateQty('${p.id}', 1)" class="px-2 py-1 text-xs font-bold hover:bg-orange-700">+</button>
                 </div>
-              `}
+              `)}
             </div>
           </div>`;
       }).join("");
-    }
+    };
 
     // ======= CART LOGIC =======
-    function updateQty(id, delta) {
+    window.updateQty = function (id, delta) {
+      const p = PRODUCTS.find(x => String(x.id) === String(id));
+      if (p && p.inStock === false && delta > 0) {
+        alert("यह सामान अभी स्टॉक में उपलब्ध नहीं है।");
+        return;
+      }
       const next = (cart[id] || 0) + delta;
       if (next <= 0) delete cart[id];
       else cart[id] = next;
@@ -449,15 +445,15 @@
       if (!document.getElementById("checkoutModal").classList.contains("hidden")) {
         renderCheckoutCart();
       }
-    }
+    };
 
     function getCartTotals() {
       let itemCount = 0;
       let subtotal = 0;
       const items = [];
       for (const [idStr, qty] of Object.entries(cart)) {
-        const p = PRODUCTS.find(x => x.id === idStr);
-        if (p) {
+        const p = PRODUCTS.find(x => String(x.id) === String(idStr));
+        if (p && p.inStock !== false) {
           itemCount += qty;
           subtotal += p.price * qty;
           items.push({ ...p, qty, total: p.price * qty });
@@ -479,7 +475,6 @@
         bar.classList.add("hidden");
       }
 
-      // Free delivery progress bar
       const pct = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
       document.getElementById("freeDeliveryBar").style.width = `${pct}%`;
       document.getElementById("freeDeliveryAmt").textContent = `₹${subtotal} / ₹${FREE_DELIVERY_THRESHOLD}`;
@@ -489,7 +484,6 @@
           ? `FREE डिलीवरी के लिए ₹${remaining} का सामान और जोड़ें!`
           : `बधाई हो! आपको FREE होम डिलीवरी मिलेगी 🎉`;
 
-      // Orders badge
       const badge = document.getElementById("orderBadge");
       if (orderHistory.length > 0) {
         badge.classList.remove("hidden");
@@ -498,16 +492,16 @@
     }
 
     // ======= CHECKOUT MODAL =======
-    function openCheckoutModal() {
+    window.openCheckoutModal = function () {
       if (getCartTotals().itemCount === 0) return;
       renderCheckoutCart();
       togglePaymentDetails();
       document.getElementById("checkoutModal").classList.remove("hidden");
-    }
+    };
 
-    function closeCheckoutModal() {
+    window.closeCheckoutModal = function () {
       document.getElementById("checkoutModal").classList.add("hidden");
-    }
+    };
 
     function renderCheckoutCart() {
       const { items, subtotal, delivery, grandTotal } = getCartTotals();
@@ -519,8 +513,8 @@
       document.getElementById("modalCartItems").innerHTML = items.map(item => `
         <div class="flex items-center justify-between px-3 py-2 text-sm">
           <div>
-            <p class="font-bold text-slate-800">${esc(item.name)}</p>
-            <p class="text-[11px] text-slate-500">₹${item.price} × ${item.qty} (${esc(item.unit)})</p>
+            <p class="font-bold text-slate-800">${item.name}</p>
+            <p class="text-[11px] text-slate-500">₹${item.price} × ${item.qty} (${item.unit})</p>
           </div>
           <div class="flex items-center gap-3">
             <div class="flex items-center border border-orange-200 rounded-lg overflow-hidden bg-white">
@@ -538,29 +532,28 @@
       document.getElementById("billDelivery").className = delivery === 0 ? "font-bold text-green-600" : "font-semibold text-slate-800";
       document.getElementById("billGrandTotal").textContent = grandTotal;
 
-      // Update Direct UPI links & QR
       document.getElementById("upiBoxAmount").textContent = grandTotal;
       const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(STORE_NAME)}&am=${grandTotal}&cu=INR&tn=${encodeURIComponent("Magnetomarket Order")}`;
       document.getElementById("upiDeepLink").href = upiUrl;
       document.getElementById("upiQrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
     }
 
-    function togglePaymentDetails() {
+    window.togglePaymentDetails = function () {
       const method = document.querySelector('input[name="paymentMethod"]:checked').value;
       document.getElementById("directUpiBox").classList.toggle("hidden", method !== "upi");
       const btnText = document.getElementById("placeOrderBtnText");
       if (method === "razorpay") btnText.textContent = "Razorpay से सुरक्षित पेमेंट करें";
       else if (method === "upi") btnText.textContent = "पेमेंट हो गया — ऑर्डर कन्फ़र्म करें";
       else btnText.textContent = "कैश ऑन डिलीवरी ऑर्डर कन्फ़र्म करें";
-    }
+    };
 
-    function copyUpiId() {
+    window.copyUpiId = function () {
       navigator.clipboard.writeText(UPI_ID);
       alert("UPI ID कॉपी हो गया: " + UPI_ID);
-    }
+    };
 
     // ======= ORDER SUBMISSION & RAZORPAY =======
-    function handleOrderSubmission() {
+    window.handleOrderSubmission = function () {
       const name = document.getElementById("custName").value.trim();
       const phone = document.getElementById("custPhone").value.trim();
       const address = document.getElementById("custAddress").value.trim();
@@ -582,29 +575,16 @@
         }
         const options = {
           key: RAZORPAY_KEY_ID,
-          amount: totals.grandTotal * 100, // paise
+          amount: totals.grandTotal * 100,
           currency: "INR",
           name: "MAGNETO MARKET",
           description: `Order ${orderId} (${totals.itemCount} items)`,
-          prefill: {
-            name: name,
-            contact: phone
-          },
-          notes: {
-            order_id: orderId,
-            address: address,
-            slot: slot
-          },
-          theme: {
-            color: "#ea580c"
-          },
+          prefill: { name, contact: phone },
+          notes: { order_id: orderId, address, slot },
+          theme: { color: "#ea580c" },
           handler: function (response) {
             finalizeOrder({
-              orderId,
-              name,
-              phone,
-              address,
-              slot,
+              orderId, name, phone, address, slot,
               method: "Razorpay (Online Paid)",
               paymentRef: response.razorpay_payment_id || "",
               totals
@@ -619,30 +599,23 @@
       } else if (method === "upi") {
         const utr = document.getElementById("upiUtr").value.trim();
         finalizeOrder({
-          orderId,
-          name,
-          phone,
-          address,
-          slot,
+          orderId, name, phone, address, slot,
           method: `Direct UPI (${UPI_ID})`,
           paymentRef: utr || "UTR दिया नहीं गया",
           totals
         });
       } else {
         finalizeOrder({
-          orderId,
-          name,
-          phone,
-          address,
-          slot,
+          orderId, name, phone, address, slot,
           method: "Cash on Delivery (COD)",
           paymentRef: "",
           totals
         });
       }
-    }
+    };
 
-    function finalizeOrder(orderData) {
+    async function finalizeOrder(orderData) {
+      const itemsSummary = orderData.totals.items.map(i => `${i.name} × ${i.qty}`).join(", ");
       const record = {
         id: orderData.orderId,
         date: new Date().toLocaleString("hi-IN"),
@@ -653,22 +626,57 @@
         method: orderData.method,
         paymentRef: orderData.paymentRef,
         items: orderData.totals.items,
+        itemsSummary,
         subtotal: orderData.totals.subtotal,
         delivery: orderData.totals.delivery,
         grandTotal: orderData.totals.grandTotal
       };
 
+      // Save to Firebase Firestore (syncs instantly to Admin Panel)
+      if (useFirebase && db) {
+        try {
+          await addDoc(collection(db, "orders"), {
+            id: record.id,
+            name: record.name,
+            phone: record.phone,
+            address: record.address,
+            slot: record.slot,
+            itemsSummary: record.itemsSummary,
+            items: record.items,
+            total: record.grandTotal,
+            status: "पेंडिंग",
+            payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method,
+            createdAt: Date.now(),
+            ts: serverTimestamp()
+          });
+        } catch (err) {
+          console.error("Order Firestore save error:", err);
+        }
+      }
+
       orderHistory.unshift(record);
       localStorage.setItem("mm_cust_orders", JSON.stringify(orderHistory));
 
-      // Clear cart
+      // Also save locally for Admin Panel Demo testing on same browser
+      const adminOrders = JSON.parse(localStorage.getItem("mm_admin_orders") || "[]");
+      adminOrders.unshift({
+        id: record.id,
+        name: record.name,
+        phone: record.phone,
+        address: record.address,
+        itemsSummary: record.itemsSummary,
+        total: record.grandTotal,
+        status: "पेंडिंग",
+        payment: record.paymentRef ? `${record.method} (${record.paymentRef})` : record.method
+      });
+      localStorage.setItem("mm_admin_orders", JSON.stringify(adminOrders));
+
       cart = {};
       localStorage.setItem("mm_cust_cart", JSON.stringify(cart));
       renderProducts();
       updateCartUI();
       closeCheckoutModal();
 
-      // Build WhatsApp message
       let msg = `🛒 *नया ऑर्डर — Magnetomarket*\n`;
       msg += `ऑर्डर आईडी: ${record.id}\n`;
       msg += `नाम: ${record.name}\nफ़ोन: ${record.phone}\nपता: ${record.address}\nस्लॉट: ${record.slot}\n\n`;
@@ -690,10 +698,10 @@
       document.getElementById("successModal").classList.remove("hidden");
     }
 
-    function closeSuccessModal() {
+    window.closeSuccessModal = function () {
       document.getElementById("successModal").classList.add("hidden");
       switchTab("orders");
-    }
+    };
 
     // ======= ORDER HISTORY =======
     function renderOrderHistory() {
@@ -723,7 +731,7 @@
       `).join("");
     }
 
-    function reorder(idx) {
+    window.reorder = function (idx) {
       const order = orderHistory[idx];
       if (!order) return;
       order.items.forEach(item => {
@@ -734,27 +742,9 @@
       updateCartUI();
       switchTab("store");
       openCheckoutModal();
-    }
+    };
 
     init();
-  </script>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && !/^PASTE/.test(window.FIREBASE_CONFIG.apiKey)) {
-      const app = initializeApp(window.FIREBASE_CONFIG);
-      const db = getFirestore(app);
-      onSnapshot(collection(db, "products"), (snap) => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name), "hi"));
-        window.setProducts(list);
-      }, (err) => {
-        console.error("Products sync error:", err);
-        window.productsFailed();
-      });
-    }
   </script>
 </body>
 </html>
