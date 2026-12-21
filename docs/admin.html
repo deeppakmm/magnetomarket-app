@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Magneto Market – Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="firebase-config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Noto Sans Devanagari', sans-serif; background-color: #fff8f1; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- Setup warning -->
+  <div id="setupView" class="hidden max-w-md mx-auto mt-16 p-6 bg-white rounded-2xl shadow text-center">
+    <div class="text-4xl mb-2">⚙️</div>
+    <h1 class="text-lg font-extrabold">Firebase setup baaki hai</h1>
+    <p class="text-sm text-slate-600 mt-2"><code>firebase-config.js</code> mein apni Firebase details paste karo (README mein step-by-step likha hai), phir yeh page dobara kholo.</p>
+  </div>
+
+  <!-- Login -->
+  <div id="loginView" class="hidden max-w-sm mx-auto mt-16 p-6 bg-white rounded-2xl shadow-lg">
+    <div class="text-center mb-4">
+      <div class="w-14 h-14 bg-orange-600 text-white rounded-full flex items-center justify-center mx-auto text-2xl"><i class="fa-solid fa-store"></i></div>
+      <h1 class="text-lg font-extrabold mt-2">MAGNETO MARKET</h1>
+      <p class="text-xs text-slate-500">एडमिन लॉगिन</p>
+    </div>
+    <form id="loginForm" class="space-y-3">
+      <input id="loginEmail" type="email" required autocomplete="username" placeholder="ईमेल" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+      <input id="loginPass" type="password" required autocomplete="current-password" placeholder="पासवर्ड" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+      <p id="loginError" class="hidden text-xs text-red-600 font-semibold"></p>
+      <button id="loginBtn" type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl">लॉगिन करें</button>
+    </form>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashView" class="hidden">
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div>
+          <h1 class="text-base font-extrabold leading-tight">Admin Dashboard</h1>
+          <p class="text-[11px] text-orange-100"><span id="adminEmail"></span> • <span id="productCount">0</span> सामान</p>
+        </div>
+        <button id="logoutBtn" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full text-xs font-semibold"><i class="fa-solid fa-right-from-bracket mr-1"></i>लॉगआउट</button>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-4 pb-28">
+      <div class="flex gap-2 mb-3">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input id="searchInput" type="text" placeholder="सामान खोजें..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-orange-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+        </div>
+        <button id="addBtn" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 rounded-xl text-sm shadow"><i class="fa-solid fa-plus mr-1"></i>नया सामान</button>
+      </div>
+
+      <div id="catChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+
+      <div id="seedBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3 text-sm">
+        <p class="font-semibold text-amber-900">अभी कोई सामान नहीं है।</p>
+        <p class="text-xs text-amber-800 mt-1">पुराने 12 डिफ़ॉल्ट सामान एक बार में जोड़ना चाहते हैं?</p>
+        <button id="seedBtn" class="mt-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-lg">डिफ़ॉल्ट 12 सामान जोड़ें</button>
+      </div>
+
+      <div id="productList" class="space-y-2"></div>
+    </main>
+  </div>
+
+  <!-- Add / Edit modal -->
+  <div id="formModal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-orange-50">
+        <h3 id="formTitle" class="text-base font-extrabold">नया सामान जोड़ें</h3>
+        <button id="formClose" class="w-8 h-8 rounded-full bg-white text-slate-500 shadow-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="productForm" class="p-5 space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">नाम *</label>
+          <input id="fName" required maxlength="60" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="जैसे: ताज़ा पनीर" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">मात्रा (Unit) *</label>
+            <input id="fUnit" required maxlength="30" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="250 ग्राम" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">कीमत (₹) *</label>
+            <input id="fPrice" required type="number" min="0" step="1" inputmode="numeric" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="95" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">कैटेगरी *</label>
+            <input id="fCategory" required list="catList" maxlength="30" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="डेयरी" />
+            <datalist id="catList"></datalist>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">इमोजी</label>
+            <input id="fEmoji" maxlength="4" class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="🧀" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <input id="fStock" type="checkbox" checked class="w-4 h-4 accent-orange-600" /> स्टॉक में उपलब्ध है
+        </label>
+        <button id="formSave" type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3 rounded-xl">सेव करें</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-sm font-semibold shadow-lg max-w-[90vw] text-center"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const DEFAULTS = [
+      { name: "आशीर्वाद आटा", unit: "5 किग्रा", price: 245, category: "किराना", emoji: "🌾" },
+      { name: "बासमती चावल", unit: "1 किग्रा", price: 110, category: "किराना", emoji: "🍚" },
+      { name: "सरसों तेल", unit: "1 लीटर", price: 165, category: "किराना", emoji: "🫗" },
+      { name: "ताज़ा टमाटर", unit: "1 किग्रा", price: 40, category: "सब्ज़ियाँ", emoji: "🍅" },
+      { name: "आलू (नया)", unit: "1 किग्रा", price: 30, category: "सब्ज़ियाँ", emoji: "🥔" },
+      { name: "प्याज़", unit: "1 किग्रा", price: 45, category: "सब्ज़ियाँ", emoji: "🧅" },
+      { name: "हरी मटर", unit: "500 ग्राम", price: 50, category: "सब्ज़ियाँ", emoji: "🫛" },
+      { name: "ताज़ा पनीर", unit: "250 ग्राम", price: 95, category: "डेयरी", emoji: "🧀" },
+      { name: "फुल क्रीम दूध", unit: "1 लीटर", price: 68, category: "डेयरी", emoji: "🥛" },
+      { name: "ताज़ा दही", unit: "400 ग्राम", price: 40, category: "डेयरी", emoji: "🥣" },
+      { name: "देशी घी मोतीचूर लड्डू", unit: "500 ग्राम", price: 220, category: "मिठाइयाँ", emoji: "🟠" },
+      { name: "काजू कतली", unit: "250 ग्राम", price: 260, category: "मिठाइयाँ", emoji: "💎" }
+    ];
+
+    let products = [];
+    let editId = null;
+    let activeCat = "सभी";
+    let unsub = null;
+    let db, auth;
+
+    function show(view) {
+      ["setupView", "loginView", "dashView"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+    }
+
+    let toastTimer;
+    function toast(msg, bad) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.className = "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-sm font-semibold shadow-lg max-w-[90vw] text-center " + (bad ? "bg-red-600 text-white" : "bg-green-600 text-white");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    function friendlyError(e) {
+      const c = e && e.code || "";
+      if (c.includes("permission-denied")) return "अनुमति नहीं मिली: Firestore rules में अपना एडमिन ईमेल सही डाला है या नहीं जाँचें।";
+      if (c.includes("unavailable") || c.includes("network")) return "इंटरनेट की दिक्कत है, दोबारा कोशिश करें।";
+      return "कुछ गड़बड़ हुई: " + (e && e.message || e);
+    }
+
+    const cfg = window.FIREBASE_CONFIG;
+    const configured = cfg && cfg.apiKey && !/^PASTE/.test(cfg.apiKey);
+
+    if (!configured) {
+      show("setupView");
+    } else {
+      const app = initializeApp(cfg);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      onAuthStateChanged(auth, user => {
+        if (user) {
+          $("adminEmail").textContent = user.email;
+          show("dashView");
+          startListening();
+        } else {
+          if (unsub) { unsub(); unsub = null; }
+          products = [];
+          show("loginView");
+        }
+      });
+    }
+
+    function startListening() {
+      if (unsub) unsub();
+      unsub = onSnapshot(collection(db, "products"), snap => {
+        products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        products.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        render();
+      }, err => toast(friendlyError(err), true));
+    }
+
+    // ---- Login / Logout ----
+    $("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = $("loginBtn"), err = $("loginError");
+      err.classList.add("hidden");
+      btn.disabled = true; btn.textContent = "लॉगिन हो रहा है...";
+      try {
+        await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPass").value);
+      } catch (ex) {
+        err.textContent = (ex.code || "").startsWith("auth/too-many") ? "बहुत ज़्यादा कोशिशें हुईं, थोड़ी देर बाद करें।" : "ईमेल या पासवर्ड गलत है।";
+        err.classList.remove("hidden");
+      }
+      btn.disabled = false; btn.textContent = "लॉगिन करें";
+    });
+    $("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    // ---- Render ----
+    function render() {
+      $("productCount").textContent = products.length;
+      $("seedBox").classList.toggle("hidden", products.length > 0);
+
+      const cats = [];
+      products.forEach(p => { if (p.category && !cats.includes(p.category)) cats.push(p.category); });
+      if (activeCat !== "सभी" && !cats.includes(activeCat)) activeCat = "सभी";
+      $("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+      $("catChips").innerHTML = ["सभी", ...cats].map((c, i) => {
+        const on = c === activeCat;
+        return `<button data-cat="${i}" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${on ? "bg-orange-600 text-white border-orange-600" : "bg-white text-slate-600 border-orange-200"}">${esc(c)}</button>`;
+      }).join("");
+      $("catChips")._cats = ["सभी", ...cats];
+
+      const q = $("searchInput").value.trim().toLowerCase();
+      const list = products.filter(p => (activeCat === "सभी" || p.category === activeCat) && String(p.name || "").toLowerCase().includes(q));
+
+      $("productList").innerHTML = list.map(p => `
+        <div class="bg-white rounded-xl border border-orange-100 p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-12 h-12 shrink-0 bg-orange-50 rounded-lg flex items-center justify-center text-3xl">${esc(p.emoji || "🛒")}</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-sm truncate">${esc(p.name)}</p>
+            <p class="text-[11px] text-slate-500 truncate">${esc(p.unit)} • ${esc(p.category)}</p>
+            <button data-act="stock" data-id="${p.id}" class="mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${p.inStock === false ? "bg-red-100 text-red-600" : "bg-green-100 text-green-700"}">${p.inStock === false ? "स्टॉक खत्म" : "स्टॉक में"}</button>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-extrabold">₹${Number(p.price) || 0}</p>
+            <div class="mt-1 flex gap-1.5 justify-end">
+              <button data-act="edit" data-id="${p.id}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-600" aria-label="बदलें"><i class="fa-solid fa-pen"></i></button>
+              <button data-act="del" data-id="${p.id}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-100 text-red-600" aria-label="हटाएँ"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`).join("") || (products.length ? `<p class="text-center text-sm text-slate-400 py-8">कोई सामान नहीं मिला।</p>` : "");
+    }
+
+    $("searchInput").addEventListener("input", render);
+    $("catChips").addEventListener("click", e => {
+      const b = e.target.closest("[data-cat]");
+      if (!b) return;
+      activeCat = $("catChips")._cats[Number(b.dataset.cat)];
+      render();
+    });
+
+    $("productList").addEventListener("click", async e => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const p = products.find(x => x.id === b.dataset.id);
+      if (!p) return;
+      try {
+        if (b.dataset.act === "edit") openForm(p);
+        else if (b.dataset.act === "stock") {
+          await updateDoc(doc(db, "products", p.id), { inStock: p.inStock === false });
+          toast("अपडेट हो गया ✓");
+        } else if (b.dataset.act === "del") {
+          if (!confirm(`"${p.name}" को हमेशा के लिए हटाएँ?\nग्राहकों के ऐप से भी हट जाएगा।`)) return;
+          await deleteDoc(doc(db, "products", p.id));
+          toast("हटा दिया गया ✓");
+        }
+      } catch (ex) { toast(friendlyError(ex), true); }
+    });
+
+    // ---- Add / Edit form ----
+    function openForm(p) {
+      editId = p ? p.id : null;
+      $("formTitle").textContent = p ? "सामान बदलें" : "नया सामान जोड़ें";
+      $("fName").value = p ? p.name || "" : "";
+      $("fUnit").value = p ? p.unit || "" : "";
+      $("fPrice").value = p ? p.price : "";
+      $("fCategory").value = p ? p.category || "" : (activeCat !== "सभी" ? activeCat : "");
+      $("fEmoji").value = p ? p.emoji || "" : "";
+      $("fStock").checked = p ? p.inStock !== false : true;
+      $("formModal").classList.remove("hidden");
+      $("fName").focus();
+    }
+    function closeForm() { $("formModal").classList.add("hidden"); }
+    $("addBtn").addEventListener("click", () => openForm(null));
+    $("formClose").addEventListener("click", closeForm);
+    $("formModal").addEventListener("click", e => { if (e.target === $("formModal")) closeForm(); });
+
+    $("productForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const price = Number($("fPrice").value);
+      if (!Number.isFinite(price) || price < 0) { toast("सही कीमत डालें", true); return; }
+      const data = {
+        name: $("fName").value.trim(),
+        unit: $("fUnit").value.trim(),
+        price: Math.round(price),
+        category: $("fCategory").value.trim(),
+        emoji: $("fEmoji").value.trim() || "🛒",
+        inStock: $("fStock").checked
+      };
+      const btn = $("formSave");
+      btn.disabled = true; btn.textContent = "सेव हो रहा है...";
+      try {
+        if (editId) await updateDoc(doc(db, "products", editId), data);
+        else await addDoc(collection(db, "products"), { ...data, order: Date.now() });
+        closeForm();
+        toast("सेव हो गया — ग्राहकों के ऐप में दिखने लगा ✓");
+      } catch (ex) { toast(friendlyError(ex), true); }
+      btn.disabled = false; btn.textContent = "सेव करें";
+    });
+
+    // ---- Seed defaults ----
+    $("seedBtn").addEventListener("click", async () => {
+      try {
+        const batch = writeBatch(db);
+        DEFAULTS.forEach((p, i) => batch.set(doc(collection(db, "products")), { ...p, inStock: true, order: i + 1 }));
+        await batch.commit();
+        toast("12 सामान जुड़ गए ✓");
+      } catch (ex) { toast(friendlyError(ex), true); }
+    });
+  </script>
+</body>
+</html>
