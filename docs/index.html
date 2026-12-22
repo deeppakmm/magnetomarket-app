@@ -327,6 +327,7 @@
                 price: Number(data.price || 0),
                 category: data.category || "किराना",
                 emoji: data.emoji || EMOJI_MAP[data.category] || "📦",
+                image: (typeof data.image === "string" && data.image.startsWith("data:image/")) ? data.image : "",
                 inStock: data.inStock !== false
               };
             });
@@ -400,9 +401,9 @@
           <div class="bg-white rounded-2xl border ${outOfStock ? 'border-slate-200 opacity-75' : 'border-orange-100'} p-3 shadow-sm flex flex-col justify-between relative">
             ${outOfStock ? `<span class="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">स्टॉक खत्म</span>` : ""}
             <div>
-              <div class="w-full h-24 rounded-xl bg-orange-50 flex items-center justify-center text-4xl mb-2.5">
-                ${p.emoji || EMOJI_MAP[p.category] || "📦"}
-              </div>
+              ${p.image
+                ? `<img src="${p.image}" alt="" loading="lazy" class="w-full h-24 rounded-xl object-cover bg-orange-50 mb-2.5" />`
+                : `<div class="w-full h-24 rounded-xl bg-orange-50 flex items-center justify-center text-4xl mb-2.5">${p.emoji || EMOJI_MAP[p.category] || "📦"}</div>`}
               <span class="text-[10px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">${p.category}</span>
               <h3 class="text-sm font-bold text-slate-800 mt-1 leading-snug">${p.name}</h3>
               <p class="text-[11px] text-slate-500">${p.unit}</p>

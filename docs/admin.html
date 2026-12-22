@@ -146,6 +146,22 @@
               जोड़ें +
             </button>
           </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">इमोजी</label>
+              <input type="text" id="newProdEmoji" maxlength="4" placeholder="🧀" class="w-16 px-3 py-2 rounded-xl border border-slate-200 text-lg text-center" />
+            </div>
+            <span class="text-xs text-slate-400">या</span>
+            <div class="flex items-center gap-2">
+              <label class="px-3 py-2 rounded-xl border border-orange-200 bg-orange-50 text-orange-700 text-xs font-bold cursor-pointer hover:bg-orange-100">
+                📷 फोटो चुनें
+                <input type="file" id="newProdImageFile" accept="image/*" class="hidden" onchange="onNewProdImage(this)" />
+              </label>
+              <img id="newProdImagePreview" class="hidden w-12 h-12 rounded-lg object-cover border border-slate-200" alt="" />
+              <button type="button" id="newProdImageClear" onclick="clearNewProdImage()" class="hidden text-xs text-red-500 font-bold">हटाएँ</button>
+            </div>
+            <p class="text-[11px] text-slate-400 w-full">फोटो डालोगे तो ग्राहकों को फोटो दिखेगी, नहीं तो इमोजी (इमोजी भी न हो तो कैटेगरी वाला डिफ़ॉल्ट)।</p>
+          </div>
         </div>
 
         <!-- Categories Manager -->
@@ -687,7 +703,21 @@
         const key = p.docId || p.id;
         return `
           <tr>
-            <td class="px-4 py-3 font-bold text-slate-800">${p.name} <span class="text-xs font-normal text-slate-500">(${p.unit})</span></td>
+            <td class="px-4 py-3 font-bold text-slate-800">
+              <div class="flex items-center gap-2.5">
+                ${p.image && String(p.image).startsWith("data:image/")
+                  ? `<img src="${p.image}" class="w-10 h-10 rounded-lg object-cover border border-slate-200" alt="" />`
+                  : `<span class="w-10 h-10 rounded-lg bg-orange-50 flex items-center justify-center text-xl">${p.emoji || "📦"}</span>`}
+                <div>
+                  <div>${p.name} <span class="text-xs font-normal text-slate-500">(${p.unit})</span></div>
+                  <div class="mt-0.5 flex gap-2 text-[11px] font-bold">
+                    <button onclick="setProductEmoji('${key}')" class="text-orange-600 hover:underline">इमोजी बदलें</button>
+                    <label class="text-orange-600 hover:underline cursor-pointer">फोटो बदलें<input type="file" accept="image/*" class="hidden" onchange="setProductImage('${key}', this)" /></label>
+                    ${p.image ? `<button onclick="removeProductImage('${key}')" class="text-red-500 hover:underline">फोटो हटाएँ</button>` : ""}
+                  </div>
+                </div>
+              </div>
+            </td>
             <td class="px-4 py-3 text-xs text-slate-600">${p.category}</td>
             <td class="px-4 py-3">
               <input type="number" value="${p.price}" onchange="updateProductPrice('${key}', this.value)" class="w-20 px-2 py-1 border border-slate-200 rounded-lg text-sm font-bold" />
@@ -711,9 +741,17 @@
       const category = document.getElementById("newProdCat").value;
       if (!name || !price) return alert("नाम और कीमत भरें।");
 
+      const emoji = document.getElementById("newProdEmoji").value.trim();
       const prod = { id: "p_" + Date.now(), name, unit, price, category, inStock: true };
+      if (emoji) prod.emoji = emoji;
+      if (newProdImage) prod.image = newProdImage;
       if (useFirebase && db) {
-        await addDoc(collection(db, "products"), prod);
+        try {
+          await addDoc(collection(db, "products"), prod);
+        } catch (e) {
+          console.error(e);
+          return alert("सेव नहीं हुआ: " + (e.code || e.message) + "\n(लॉगिन और Firestore rules जाँचें)");
+        }
       } else {
         products.unshift(prod);
         saveLocal();
@@ -722,6 +760,90 @@
       document.getElementById("newProdName").value = "";
       document.getElementById("newProdUnit").value = "";
       document.getElementById("newProdPrice").value = "";
+      document.getElementById("newProdEmoji").value = "";
+      window.clearNewProdImage();
+    };
+
+    // ======= PRODUCT PHOTO / EMOJI =======
+    let newProdImage = "";
+
+    // Photo ko chhota (400px JPEG) karke database mein hi rakhte hain, alag storage ki zaroorat nahi
+    function compressImage(file, maxSize = 400, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("फोटो खुल नहीं पाई")); };
+        img.src = url;
+      });
+    }
+
+    window.onNewProdImage = async function (input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        newProdImage = await compressImage(file);
+        const pv = document.getElementById("newProdImagePreview");
+        pv.src = newProdImage;
+        pv.classList.remove("hidden");
+        document.getElementById("newProdImageClear").classList.remove("hidden");
+      } catch (e) { alert(e.message); }
+      input.value = "";
+    };
+
+    window.clearNewProdImage = function () {
+      newProdImage = "";
+      document.getElementById("newProdImagePreview").classList.add("hidden");
+      document.getElementById("newProdImageClear").classList.add("hidden");
+      document.getElementById("newProdImageFile").value = "";
+    };
+
+    async function patchProduct(key, fields) {
+      if (useFirebase && db) {
+        try {
+          await updateDoc(doc(db, "products", key), fields);
+        } catch (e) {
+          console.error(e);
+          alert("सेव नहीं हुआ: " + (e.code || e.message));
+        }
+      } else {
+        const p = products.find(x => (x.docId || x.id) === key);
+        if (p) Object.assign(p, fields);
+        saveLocal();
+        renderProductsTable();
+      }
+    }
+
+    window.setProductEmoji = function (key) {
+      const v = prompt("नया इमोजी डालें (जैसे 🧀):");
+      if (v === null) return;
+      patchProduct(key, { emoji: v.trim().slice(0, 4) });
+    };
+
+    window.setProductImage = async function (key, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const image = await compressImage(file);
+        await patchProduct(key, { image });
+      } catch (e) { alert(e.message); }
+      input.value = "";
+    };
+
+    window.removeProductImage = function (key) {
+      patchProduct(key, { image: "" });
     };
 
     window.updateProductPrice = async function (key, value) {
